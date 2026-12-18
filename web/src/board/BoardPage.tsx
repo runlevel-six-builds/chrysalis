@@ -24,6 +24,7 @@ import { api, ApiError, COPY_EVERYTHING, LABEL_COLORS, type BoardDetail, type Ca
 import { Dialog, Icon, Menu } from "../ui";
 import { flutterAfterMove, flutterFrom } from "../flutter";
 import { backgroundStyle } from "./backgrounds";
+import { BoardIcon } from "./BoardIcon";
 import { CardFields } from "./Fields";
 import { CopyDialog } from "./CopyDialog";
 import { holdSync } from "../live";
@@ -391,11 +392,7 @@ export function BoardPage({
     <div className={`board${bgStyle ? " has-background" : ""}`} style={bgStyle}>
       <div className="board-head">
         <h1>
-          {d.board.icon && (
-            <span className="board-icon" aria-hidden="true">
-              {d.board.icon}
-            </span>
-          )}
+          <BoardIcon board={d.board} className="board-icon" />
           {d.board.name}
         </h1>
         <span className="save-state muted" aria-live="polite">
@@ -565,6 +562,7 @@ export function BoardPage({
         <BoardSettingsDialog
           boardId={id}
           icon={d.board.icon}
+          iconImage={d.board.iconImage}
           role={d.board.role}
           name={d.board.name}
           settings={d.board.settings}

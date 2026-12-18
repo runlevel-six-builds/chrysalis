@@ -22,6 +22,8 @@ export type Board = {
   id: string;
   name: string;
   icon: string;
+  /** An uploaded image used as the icon (an attachment id); "" when none. Never shown as text. */
+  iconImage: string;
   background: { type: "color" | "gradient" | "image"; value: string };
   settings: BoardSettings;
   position: string;
@@ -425,9 +427,22 @@ export const api = {
     if (!res.ok) throw new ApiError(res.status, (body as { error?: string })?.error ?? res.statusText, body);
     return body as Attachment;
   },
+  uploadBoardIcon: async (boardId: string, file: File): Promise<Attachment> => {
+    const form = new FormData();
+    form.append("file", file, file.name);
+    const res = await fetch(`/api/v1/boards/${encodeURIComponent(boardId)}/icon`, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: CLIENT_HEADER,
+      body: form,
+    });
+    const body = await res.json().catch(() => undefined);
+    if (!res.ok) throw new ApiError(res.status, (body as { error?: string })?.error ?? res.statusText, body);
+    return body as Attachment;
+  },
   updateBoard: (
     id: string,
-    patch: { name?: string; icon?: string; position?: string; archived?: boolean; settings?: BoardSettings; background?: Board["background"] },
+    patch: { name?: string; icon?: string; iconImage?: string; position?: string; archived?: boolean; settings?: BoardSettings; background?: Board["background"] },
   ) => request<Board>("PATCH", `/boards/${encodeURIComponent(id)}`, patch),
   trashBoard: (id: string) => request<Board>("DELETE", `/boards/${encodeURIComponent(id)}`),
   restoreBoard: (id: string) => request<Board>("POST", `/boards/${encodeURIComponent(id)}/restore`),

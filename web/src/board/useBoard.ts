@@ -357,10 +357,16 @@ export function useBoardActions(boardId: string) {
 
   // Board
 
-  const updateBoard = async (p: { name?: string; icon?: string; settings?: BoardSettings; background?: Board["background"] }, label?: string) => {
+  const updateBoard = async (p: { name?: string; icon?: string; iconImage?: string; settings?: BoardSettings; background?: Board["background"] }, label?: string) => {
     const d = get();
     if (!d) return;
-    const before = { name: d.board.name, icon: d.board.icon, settings: d.board.settings, background: d.board.background };
+    const before = {
+      name: d.board.name,
+      icon: d.board.icon,
+      iconImage: d.board.iconImage,
+      settings: d.board.settings,
+      background: d.board.background,
+    };
     const updated = await send(
       () =>
         patch((x) => ({
@@ -376,6 +382,10 @@ export function useBoardActions(boardId: string) {
     );
     if (updated && label) {
       push(label, async () => {
+        // A replaced icon image went to the trash; bring it back first.
+        if (before.iconImage && before.iconImage !== get()?.board.iconImage) {
+          await api.restoreAttachment(before.iconImage).catch(() => undefined);
+        }
         const b = await api.updateBoard(boardId, before);
         patch((x) => ({ ...x, board: b }));
       });

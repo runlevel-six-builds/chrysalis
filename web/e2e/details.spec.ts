@@ -243,3 +243,54 @@ test("custom fields: define them, fill them in, and show one on collapsed cards"
   await toast.getByRole("button", { name: "Undo" }).click();
   await expect(c2.getByRole("group", { name: "Fields" }).getByLabel("Cost")).toHaveValue("12.5");
 });
+
+// A tiny 2×2 PNG, made here rather than kept as a file in the repo.
+const ICON_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGM4UWEDRAwQCgArzgXx0HrtWgAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+test("use an uploaded image as the board's icon, then an emoji instead", async ({ page }) => {
+  await newBoard(page, ["Col"]);
+  const name = (await page.getByRole("heading", { level: 1 }).textContent())!.trim();
+  let settings = await openSettings(page);
+  const icons = settings.getByRole("radiogroup", { name: "Board icon" });
+  await expect(icons.getByRole("radio", { name: "None" })).toHaveAttribute("aria-checked", "true");
+  const saved = page.waitForResponse((r) => r.request().method() === "PATCH" && /\/boards\/[^/]+$/.test(r.url()));
+  await settings.getByLabel("Icon image").setInputFiles({ name: "leaf.png", mimeType: "image/png", buffer: ICON_PNG });
+  await saved;
+  await expect(icons.getByRole("radio", { name: "Your image" })).toHaveAttribute("aria-checked", "true");
+  await expect(icons.getByRole("radio", { name: "None" })).toHaveAttribute("aria-checked", "false");
+  await expect(settings.getByRole("button", { name: "Use a different image" })).toBeVisible();
+  await settings.getByRole("button", { name: "Close" }).click();
+
+  const headerIcon = page.locator(".board-head h1 img");
+  await expect(headerIcon).toHaveAttribute("src", /\/api\/v1\/attachments\/[^?]+$/);
+  const src = (await headerIcon.getAttribute("src"))!;
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+
+  // It stays after a reload, in the header and on the board list.
+  await page.reload();
+  await expect(page.locator(".board-head h1 img")).toHaveAttribute("src", src);
+  await page.getByRole("link", { name: "Chrysalis" }).click();
+  const tile = page.getByRole("link", { name, exact: true });
+  await expect(tile.locator("img")).toHaveAttribute("src", src);
+
+  // With reduced motion, the still thumbnail is used instead.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(tile.locator("img")).toHaveAttribute("src", `${src}?thumb=1`);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(tile.locator("img")).toHaveAttribute("src", src);
+
+  // Choosing an emoji clears the image.
+  await tile.click();
+  settings = await openSettings(page);
+  await settings.getByRole("radiogroup", { name: "Board icon" }).getByRole("radio", { name: "🌻" }).click();
+  await expect(settings.getByRole("radio", { name: "Your image" })).toHaveCount(0);
+  await settings.getByRole("button", { name: "Close" }).click();
+  await expect(page.locator(".board-head h1 img")).toHaveCount(0);
+  await expect(page.locator(".board-head h1 .board-icon")).toHaveText("🌻");
+  await page.reload();
+  await expect(page.locator(".board-head h1 img")).toHaveCount(0);
+  await expect(page.locator(".board-head h1 .board-icon")).toHaveText("🌻");
+});

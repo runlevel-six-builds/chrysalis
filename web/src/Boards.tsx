@@ -10,6 +10,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { generateKeyBetween } from "fractional-indexing";
 
 import { api, ApiError, type Board } from "./api";
+import { BoardIcon } from "./board/BoardIcon";
 import { Link } from "./router";
 import { Dialog, Icon, Menu } from "./ui";
 import { useUndo } from "./undo";
@@ -110,11 +111,7 @@ export function BoardTile({
   return (
     <li className="board-row">
       <Link to={`/b/${board.id}`} className="board-tile">
-        {board.icon && (
-          <span className="board-icon" aria-hidden="true">
-            {board.icon}
-          </span>
-        )}
+        <BoardIcon board={board} className="board-icon" />
         {board.name}
       </Link>
       {items.length > 0 && (
@@ -186,7 +183,7 @@ export function BoardDrawers() {
             {archived.data.map((b) => (
               <li key={b.id}>
                 <Link to={`/b/${b.id}`}>
-                  {b.icon && <span aria-hidden="true">{b.icon} </span>}
+                  <BoardIcon board={b} after=" " />
                   {b.name}
                 </Link>
                 {b.role === "owner" && (
@@ -213,7 +210,7 @@ export function BoardDrawers() {
             {trashed.data.map((b) => (
               <li key={b.id}>
                 <span>
-                  {b.icon && <span aria-hidden="true">{b.icon} </span>}
+                  <BoardIcon board={b} after=" " />
                   {b.name}
                 </span>
                 <button

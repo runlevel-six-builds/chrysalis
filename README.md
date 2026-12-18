@@ -50,7 +50,8 @@ Releases are tagged `vX.Y.Z`, and each one publishes a multi-architecture contai
   up or down.
 - Copy a card with the parts you choose, or save it as a template and start new cards from it.
 - Custom fields per board (text, number, date, a choice, or a checkbox), optionally shown on collapsed cards.
-- Board backgrounds (colors, gradients or your own photo), icons, templates, archive and trash.
+- Board backgrounds (colors, gradients or your own photo), icons (an emoji or your own small image, even an
+  animated one), templates, archive and trash.
 
 **Around the board**
 
