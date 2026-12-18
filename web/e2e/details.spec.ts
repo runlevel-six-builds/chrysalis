@@ -157,7 +157,7 @@ test("board background: a gradient, a color, then a photo; each is remembered", 
 
   const uploaded = page.waitForResponse((r) => r.url().endsWith("/background") && r.request().method() === "POST");
   s = saved();
-  await settings.locator("input[type=file]").setInputFiles({ name: "garden.png", mimeType: "image/png", buffer: PHOTO });
+  await settings.getByRole("group", { name: "Background" }).locator("input[type=file]").setInputFiles({ name: "garden.png", mimeType: "image/png", buffer: PHOTO });
   await uploaded;
   await s;
   await expect(board).toHaveCSS("background-image", /\/api\/v1\/attachments\//);
