@@ -488,7 +488,7 @@ export function BoardPage({
       )}
 
       <p id="card-shortcuts" hidden>
-        Space to expand or collapse, Enter to open, E to edit the title, M to move with the arrow keys.
+        Space to expand or collapse, Enter to open, E to edit the title, D to mark done or not done, M to move with the arrow keys.
       </p>
 
       {columns.length === 0 && empty("A fresh start. Add your first column.")}
@@ -1117,6 +1117,7 @@ const SHORTCUTS: [string, string][] = [
   ["Space", "Expand or collapse the focused card"],
   ["Enter", "Open the focused card in full"],
   ["E", "Edit the focused card's title"],
+  ["D", "Mark the focused card done or not done"],
   ["Esc", "Close or cancel; leave focus mode"],
   [isMac ? "⌘ Z" : "Ctrl Z", "Undo"],
   ["F", "Focus on one column, or leave focus"],

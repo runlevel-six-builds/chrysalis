@@ -393,6 +393,33 @@ main.is-board {
   color: var(--text-muted);
 }
 
+/* The optional done checkbox (docs/adr/0002). The label pads the 1rem box to
+ * at least 24×24px and centers it on the title's first line (its padding plus
+ * half the 1.5em line box), so the row is no taller than the title. */
+.card-done {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: calc(0.6rem + (1.5em - 1rem) / 2) 0.25rem 0.25rem;
+  cursor: pointer;
+}
+
+.card-done input {
+  width: 1rem;
+  height: 1rem;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: inherit;
+}
+
+.card-done:has(input:disabled) {
+  cursor: default;
+}
+
 .card-done-mark {
   width: 1rem;
   height: 1rem;
@@ -1447,6 +1474,10 @@ select {
   padding-bottom: 0.35rem;
 }
 
+.density-compact .card-done {
+  padding-top: calc(0.35rem + (1.5em - 1rem) / 2);
+}
+
 .density-compact .card-list {
   gap: 0.25rem;
 }
@@ -1647,12 +1678,22 @@ select {
 }
 
 .board.has-background .add-column:not(.is-open) {
-  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
 }
 
 .board.has-background .column-empty,
 .board.has-background .empty-state {
   color: var(--text-muted);
+}
+
+/* The empty board's message sits right on the background, so it gets the
+ * same backing as the header: muted text on a bare mid-tone color would fall
+ * below 4.5:1. */
+.board.has-background .empty-state {
+  margin: 2rem 1rem;
+  padding: 1rem;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
 }
 
 .bg-choices {

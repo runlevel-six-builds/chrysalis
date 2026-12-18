@@ -213,6 +213,28 @@ func TestBoardSettingsAndRename(t *testing.T) {
 	}
 }
 
+func TestBoardSettingsDoneCheckbox(t *testing.T) {
+	m := newMultiUser(t, testStatic)
+	b := m.createBoard("alice", "Board")
+	if b.Settings.ShowDoneCheckbox {
+		t.Fatalf("new board: showDoneCheckbox = true, want false by default")
+	}
+	if d := m.detail("alice", b.ID); d.Board.Settings.ShowDoneCheckbox {
+		t.Fatalf("detail: showDoneCheckbox = true, want false by default")
+	}
+	w := m.as("alice", "PATCH", "/api/v1/boards/"+b.ID, `{"settings":{"defaultCardState":"collapsed","showDoneCheckbox":true}}`)
+	if got := decode[service.Board](t, w); w.Code != http.StatusOK || !got.Settings.ShowDoneCheckbox {
+		t.Fatalf("patch: %d %+v", w.Code, got.Settings)
+	}
+	if d := m.detail("alice", b.ID); !d.Board.Settings.ShowDoneCheckbox {
+		t.Fatalf("after reload: showDoneCheckbox = false, want true")
+	}
+	w = m.as("alice", "PATCH", "/api/v1/boards/"+b.ID, `{"settings":{"defaultCardState":"collapsed"}}`)
+	if got := decode[service.Board](t, w); w.Code != http.StatusOK || got.Settings.ShowDoneCheckbox {
+		t.Fatalf("patch off: %d %+v", w.Code, got.Settings)
+	}
+}
+
 func TestDetailsAuthorizationMatrix(t *testing.T) {
 	m := newMultiUser(t, testStatic)
 	b := m.createBoard("alice", "Alice's")

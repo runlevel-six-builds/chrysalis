@@ -38,8 +38,8 @@ Releases are tagged `vX.Y.Z`, and each one publishes a multi-architecture contai
   what's done, and filter by title or label.
 - **Forgiving:** everything saves as you go, every change can be undone, and deleted things wait in the trash for 30
   days.
-- **Quiet details:** labels, dates and checklist progress stay off collapsed cards unless you turn them on. Overdue
-  highlighting is off unless you want it.
+- **Quiet details:** labels, dates, checklist progress and a done checkbox stay off collapsed cards unless you turn
+  them on. Overdue highlighting is off unless you want it.
 
 **Everything a board needs**
 

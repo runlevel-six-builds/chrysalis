@@ -159,6 +159,7 @@ type BoardSettings struct {
 	ShowDueDate      bool   `json:"showDueDate"`      // due date on collapsed cards
 	ShowChecklist    bool   `json:"showChecklist"`    // checklist progress on collapsed cards
 	HideColumnCount  bool   `json:"hideColumnCount"`  // card count on collapsed columns
+	ShowDoneCheckbox bool   `json:"showDoneCheckbox"` // done checkbox on every card (docs/adr/0002)
 }
 
 func parseSettings(raw string) BoardSettings {

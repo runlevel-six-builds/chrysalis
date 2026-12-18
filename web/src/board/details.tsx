@@ -381,6 +381,7 @@ export function BoardSettingsDialog({
         {toggle("showLabels", "Label colors")}
         {toggle("showDueDate", "Due date")}
         {toggle("showChecklist", "Checklist progress")}
+        {toggle("showDoneCheckbox", "Done checkbox")}
       </fieldset>
 
       <fieldset className="settings-group">
