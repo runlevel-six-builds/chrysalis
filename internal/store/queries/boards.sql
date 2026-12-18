@@ -32,7 +32,7 @@ WHERE board_members.user_id = ?
   AND boards.deleted_at IS NULL;
 
 -- name: UpdateBoard :one
-UPDATE boards SET name = ?, icon = ?, position = ?, settings_json = ?, background_type = ?, background_value = ?,
+UPDATE boards SET name = ?, icon = ?, icon_image = ?, position = ?, settings_json = ?, background_type = ?, background_value = ?,
     archived_at = ?, updated_at = ?, version = version + 1
 WHERE id = ?
 RETURNING *;

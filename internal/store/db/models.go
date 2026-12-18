@@ -40,6 +40,7 @@ type Board struct {
 	UpdatedAt       string
 	DeletedAt       sql.NullString
 	Version         int64
+	IconImage       string
 }
 
 type BoardMember struct {

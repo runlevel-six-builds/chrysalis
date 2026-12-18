@@ -174,8 +174,9 @@ func parseSettings(raw string) BoardSettings {
 type BoardPatch struct {
 	Name       *string        `json:"name"`
 	Icon       *string        `json:"icon"`
-	Position   *string        `json:"position"` // among the user's boards
-	Archived   *bool          `json:"archived"` // owner only
+	IconImage  *string        `json:"iconImage"` // one of the board's images, or ""
+	Position   *string        `json:"position"`  // among the user's boards
+	Archived   *bool          `json:"archived"`  // owner only
 	Settings   *BoardSettings `json:"settings"`
 	Background *Background    `json:"background"`
 }
@@ -210,6 +211,33 @@ func checkBackground(ctx context.Context, q *db.Queries, boardID string, bg Back
 	return nil
 }
 
+// checkIconImage validates a board's icon image the way checkBackground
+// validates a background image: "" (none) or one of this board's own live
+// images. It must be a board image, not a card's attachment, since a
+// replaced icon is trashed.
+func checkIconImage(ctx context.Context, q *db.Queries, boardID, id string) error {
+	if id == "" {
+		return nil
+	}
+	a, err := q.GetAttachment(ctx, id)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && (a.BoardID != boardID || a.CardID.Valid || a.Kind != "image" || a.DeletedAt.Valid)) {
+		return &ValidationError{"That image isn't one of this board's."}
+	}
+	return err
+}
+
+// trashReplacedImage sends a board image that's no longer used (a replaced
+// background or icon) to the trash, so the usual purge removes its file
+// later instead of it being kept forever.
+func (s *Boards) trashReplacedImage(ctx context.Context, q *db.Queries, id string) error {
+	if _, err := q.SetAttachmentDeleted(ctx, db.SetAttachmentDeletedParams{
+		ID: id, DeletedAt: sql.NullString{String: store.FormatTime(s.now()), Valid: true},
+	}); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	return nil
+}
+
 func (s *Boards) UpdateBoard(ctx context.Context, userID, boardID string, p BoardPatch) (Board, error) {
 	var out Board
 	err := s.tx(ctx, func(q *db.Queries) error {
@@ -223,10 +251,26 @@ func (s *Boards) UpdateBoard(ctx context.Context, userID, boardID string, p Boar
 		}
 		name, settings := b.Board.Name, parseSettings(b.Board.SettingsJson)
 		icon, position, archivedAt := b.Board.Icon, b.Board.Position, b.Board.ArchivedAt
+		iconImage := b.Board.IconImage
+		if p.IconImage != nil {
+			if err := checkIconImage(ctx, q, boardID, *p.IconImage); err != nil {
+				return err
+			}
+			iconImage = *p.IconImage
+			if iconImage != "" {
+				icon = "" // an image icon replaces the emoji
+			}
+		}
 		if p.Icon != nil {
 			if icon, err = cleanIcon(*p.Icon); err != nil {
 				return err
 			}
+			if icon != "" {
+				iconImage = "" // an emoji replaces the image icon
+			}
+		}
+		if icon != "" && iconImage != "" {
+			return &ValidationError{"A board's icon is an emoji or an image, not both."}
 		}
 		if p.Position != nil {
 			if err := order.Valid(*p.Position); err != nil {
@@ -263,19 +307,25 @@ func (s *Boards) UpdateBoard(ctx context.Context, userID, boardID string, p Boar
 			if err := checkBackground(ctx, q, boardID, *p.Background); err != nil {
 				return err
 			}
-			// A replaced background image goes to the trash, so the usual purge
-			// removes its file later instead of it being kept forever.
-			if bgType == "image" && (p.Background.Type != "image" || p.Background.Value != bgValue) {
-				if _, err := q.SetAttachmentDeleted(ctx, db.SetAttachmentDeletedParams{
-					ID: bgValue, DeletedAt: sql.NullString{String: store.FormatTime(s.now()), Valid: true},
-				}); err != nil && !errors.Is(err, sql.ErrNoRows) {
+			bgType, bgValue = p.Background.Type, p.Background.Value
+		}
+		// A replaced or cleared background or icon image goes to the trash, so
+		// the usual purge removes its file later instead of it being kept
+		// forever. One still in use by the other is kept.
+		oldBg := ""
+		if b.Board.BackgroundType == "image" {
+			oldBg = b.Board.BackgroundValue
+		}
+		inUse := func(id string) bool { return id == iconImage || (bgType == "image" && bgValue == id) }
+		for _, old := range []string{oldBg, b.Board.IconImage} {
+			if old != "" && !inUse(old) {
+				if err := s.trashReplacedImage(ctx, q, old); err != nil {
 					return err
 				}
 			}
-			bgType, bgValue = p.Background.Type, p.Background.Value
 		}
 		row, err := q.UpdateBoard(ctx, db.UpdateBoardParams{
-			ID: boardID, Name: name, Icon: icon, Position: position, SettingsJson: string(raw),
+			ID: boardID, Name: name, Icon: icon, IconImage: iconImage, Position: position, SettingsJson: string(raw),
 			BackgroundType: bgType, BackgroundValue: bgValue, ArchivedAt: archivedAt,
 			UpdatedAt: store.FormatTime(s.now()),
 		})
@@ -284,7 +334,7 @@ func (s *Boards) UpdateBoard(ctx context.Context, userID, boardID string, p Boar
 	})
 	if err == nil {
 		s.emit(ctx, sse.Event{BoardID: out.ID, Kind: "board", EntityID: out.ID})
-		if p.Name != nil || p.Icon != nil || p.Position != nil || p.Archived != nil {
+		if p.Name != nil || p.Icon != nil || p.IconImage != nil || p.Position != nil || p.Archived != nil {
 			s.emit(ctx, sse.Event{UserID: userID, Kind: "boards", EntityID: out.ID})
 		}
 	}
