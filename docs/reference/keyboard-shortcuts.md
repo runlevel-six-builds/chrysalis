@@ -11,6 +11,7 @@ them there, or choose **Keyboard shortcuts** from the **Board** menu.
 | `Space` | Expand or collapse the focused card |
 | `Enter` | Open the focused card in full view |
 | `E` | Edit the focused card's title |
+| `D` | Mark the focused card done, or not done if it already is |
 | `Esc` | Close or cancel; leave focus mode |
 | `Cmd+Z` / `Ctrl+Z` | Undo the last change |
 | `F` | Focus on the column you're in, or leave focus |

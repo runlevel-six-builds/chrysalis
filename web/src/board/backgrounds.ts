@@ -3,8 +3,10 @@
 
 // Board backgrounds (docs/DESIGN.md §3.5). Gradients are presets stored by
 // id, so their colors can be refined later without touching stored boards.
-// All are soft and low-contrast: columns keep their own surfaces, and the
-// board header gets a backing, so text stays readable on any of them.
+// They range from soft pastels through richer mid-tones to two deep colors.
+// Columns keep their own surfaces, and the board header, the add-column
+// button and the empty-board message get a backing, so text stays readable
+// (4.5:1) on any of them.
 
 import { attachmentUrl, type Board } from "../api";
 
@@ -52,6 +54,13 @@ export const BACKGROUND_COLORS: { value: string; name: string; dark: string }[] 
   { value: "#f6d6dc", name: "Blush", dark: "#33242a" },
   { value: "#ece4f6", name: "Lavender", dark: "#2a2533" },
   { value: "#f3dfd0", name: "Apricot", dark: "#33281f" },
+  // Richer mid-tone versions of the pastels above, in the same order.
+  { value: "#c8a04a", name: "Ochre", dark: "#3a301a" },
+  { value: "#7f9a5a", name: "Olive", dark: "#2a3520" },
+  { value: "#4f8db0", name: "Lake", dark: "#1b3242" },
+  { value: "#c46a7e", name: "Rose", dark: "#3d222b" },
+  { value: "#8a74b8", name: "Violet", dark: "#2d2640" },
+  { value: "#c8734f", name: "Terracotta", dark: "#3d251b" },
   { value: "#2f3a2a", name: "Forest", dark: "#2f3a2a" },
   { value: "#2b3442", name: "Night", dark: "#2b3442" },
 ];

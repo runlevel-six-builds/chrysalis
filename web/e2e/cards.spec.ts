@@ -281,3 +281,61 @@ test("copy a card, save it as a template, and start a card from the template", a
   expect(await cardTitles(page, "To do")).toEqual(["Weekly shop", "Weekly shop (next week)", "Something else"]);
   await expect(card(page, "Shopping list")).toBeVisible();
 });
+
+test("the optional done checkbox completes a collapsed card in one click", async ({ page }) => {
+  await newBoard(page, ["To do"]);
+  await addCards(page, "To do", ["Sow peas", "Stake beans"]);
+
+  // Off by default: no checkbox, on any card.
+  await expect(page.locator(".card input[type=checkbox]")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Board", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Board settings" }).click();
+  const settings = page.getByRole("dialog", { name: "Board settings" });
+  const saved = page.waitForResponse((r) => /\/api\/v1\/boards\/[^/]+$/.test(r.url()) && r.request().method() === "PATCH");
+  await settings.getByLabel("Done checkbox").check();
+  await saved;
+  await settings.getByRole("button", { name: "Close" }).click();
+
+  const peas = card(page, "Sow peas");
+  const box = peas.getByRole("checkbox", { name: "Done: Sow peas" });
+  await expect(box).not.toBeChecked();
+  await expect(card(page, "Stake beans").getByRole("checkbox", { name: "Done: Stake beans" })).toBeVisible();
+
+  await box.click();
+  await expect(box).toBeChecked();
+  await expect(peas).toHaveClass(/is-done/);
+  // One click, no side effects: still collapsed, no full view.
+  await expect(peas).not.toHaveClass(/is-expanded/);
+  await expect(peas.getByRole("button", { name: "Expand card" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // The ✓ before the title isn't shown twice.
+  await expect(peas.locator(".card-done-mark")).toHaveCount(0);
+  // The same path as "Mark done": an undo toast is offered.
+  await expect(page.getByRole("status", { name: "Notifications" })).toContainText("Marked “Sow peas” done");
+  await expect(page.getByRole("status", { name: "Notifications" }).getByRole("button", { name: "Undo" }).first()).toBeVisible();
+
+  await page.reload();
+  await expect(card(page, "Sow peas")).toHaveClass(/is-done/);
+  await expect(card(page, "Sow peas")).not.toHaveClass(/is-expanded/);
+  await expect(card(page, "Sow peas").getByRole("checkbox", { name: "Done: Sow peas" })).toBeChecked();
+
+  // Unchecking clears it.
+  await card(page, "Sow peas").getByRole("checkbox", { name: "Done: Sow peas" }).click();
+  await expect(card(page, "Sow peas")).not.toHaveClass(/is-done/);
+
+  // D on the focused card toggles done too.
+  await card(page, "Stake beans").focus();
+  await page.keyboard.press("d");
+  await expect(card(page, "Stake beans")).toHaveClass(/is-done/);
+
+  // Turned off again: no checkbox, and done cards show their ✓ as before.
+  await page.getByRole("button", { name: "Board", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Board settings" }).click();
+  const off = page.waitForResponse((r) => /\/api\/v1\/boards\/[^/]+$/.test(r.url()) && r.request().method() === "PATCH");
+  await page.getByRole("dialog", { name: "Board settings" }).getByLabel("Done checkbox").uncheck();
+  await off;
+  await page.reload();
+  await expect(page.locator(".card input[type=checkbox]")).toHaveCount(0);
+  await expect(card(page, "Stake beans").locator(".card-done-mark")).toHaveCount(1);
+});

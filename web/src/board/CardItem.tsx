@@ -4,9 +4,10 @@
 // One card, in its collapsed or expanded-inline state (docs/DESIGN.md §3.2).
 //
 // The card itself is one tab stop. When focused: Space toggles expanded,
-// Enter opens the full view, E edits the title, M picks it up to move with
-// the arrow keys (M, Space or Enter drops; Esc cancels). Every shortcut also
-// has a visible button, and touch uses long-press to drag.
+// Enter opens the full view, E edits the title, D marks it done or not done,
+// M picks it up to move with the arrow keys (M, Space or Enter drops; Esc
+// cancels). Every shortcut also has a visible button, and touch uses
+// long-press to drag.
 
 import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent, type MouseEventHandler, type TouchEventHandler } from "react";
 import { useSortable } from "@dnd-kit/sortable";
@@ -72,6 +73,7 @@ export function CardItem({
   });
   const [editing, setEditing] = useState(false);
   const done = card.completedAt !== null;
+  const showCheckbox = ctx.settings.showDoneCheckbox;
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     // Shortcuts apply only when the card itself has focus. Keys from controls
@@ -93,6 +95,10 @@ export function CardItem({
       e.preventDefault();
       if (!expanded) actions.toggle(card);
       setEditing(true);
+    } else if ((e.key === "d" || e.key === "D") && !readOnly && !e.metaKey && !e.ctrlKey) {
+      // The expanded card's "Mark done" button is the visible equivalent.
+      e.preventDefault();
+      actions.setCompleted(card, !done);
     } else {
       listeners?.onKeyDown?.(e); // M starts a keyboard move
     }
@@ -118,7 +124,7 @@ export function CardItem({
       onTouchStart={(e) => !fromField(e.target) && (listeners?.onTouchStart as TouchEventHandler<HTMLDivElement> | undefined)?.(e)}
       onKeyDown={onKeyDown}
       onDoubleClick={(e) => {
-        if ((e.target as HTMLElement).closest("button, input, textarea, [contenteditable]")) return;
+        if ((e.target as HTMLElement).closest("button, input, textarea, [contenteditable], .card-done")) return;
         actions.openFull(card);
       }}
     >
@@ -134,6 +140,20 @@ export function CardItem({
         >
           {expanded ? <Icon.ChevronDown /> : <Icon.ChevronRight />}
         </button>
+        {showCheckbox && (
+          // Optional, off by default (docs/adr/0002). The label pads the box
+          // out to a comfortable touch target.
+          <label className="card-done">
+            <input
+              type="checkbox"
+              tabIndex={-1}
+              checked={done}
+              disabled={readOnly}
+              aria-label={`Done: ${card.title}`}
+              onChange={() => actions.setCompleted(card, !done)}
+            />
+          </label>
+        )}
         {editing ? (
           <TitleEditor
             initial={card.title}
@@ -151,7 +171,7 @@ export function CardItem({
               else actions.toggle(card);
             }}
           >
-            {done && <Icon.Check className="card-done-mark" aria-label="Done" />}
+            {done && !showCheckbox && <Icon.Check className="card-done-mark" aria-label="Done" />}
             {card.title}
           </span>
         )}
@@ -235,8 +255,11 @@ const hasExtras = (card: Card, ctx: CardContext) =>
   (ctx.settings.showChecklist && card.checklistTotal > 0) ||
   chipFields(card, ctx.fields).length > 0;
 
-/** Text fields inside a card shouldn't start a card drag (selecting text would move the card). */
-const fromField = (t: EventTarget) => t instanceof Element && !!t.closest("input, textarea, select, [contenteditable]");
+/**
+ * Text fields inside a card shouldn't start a card drag (selecting text would
+ * move the card), and neither should the done checkbox or its padding.
+ */
+const fromField = (t: EventTarget) => t instanceof Element && !!t.closest("input, textarea, select, [contenteditable], .card-done");
 
 /** Inline title editor: Enter saves, Esc cancels, blur saves. */
 export function TitleEditor({ initial, onDone }: { initial: string; onDone: (value: string | null) => void }) {

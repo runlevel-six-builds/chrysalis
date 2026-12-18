@@ -39,6 +39,7 @@ export type BoardSettings = {
   showDueDate: boolean;
   showChecklist: boolean;
   hideColumnCount: boolean;
+  showDoneCheckbox: boolean;
 };
 
 export const LABEL_COLORS = ["green", "lime", "yellow", "orange", "red", "pink", "purple", "blue", "sky", "gray"] as const;

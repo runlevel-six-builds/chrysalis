@@ -169,6 +169,8 @@ Each card, **per user**, is in one of three states.
 1. **Collapsed (default for new cards; configurable per board).**
    - Shows the title only.
    - Optional per-board toggles add label color dots, the due date and checklist progress (e.g. `2/5`).
+   - Another per-board toggle shows a done checkbox on every card, collapsed or expanded, so a card can be finished
+     in one click without expanding it ([ADR-0002](adr/0002-done-checkbox-on-collapsed-cards.md)).
    - All toggles are off by default.
 2. **Expanded inline.**
    - The card grows in place inside its column. The rest of the column pushes down.

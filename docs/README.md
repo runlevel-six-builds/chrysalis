@@ -42,7 +42,8 @@ below pick out what each kind of reader needs first; every page is listed once u
 
 1. [Design document](DESIGN.md): goals, the UX specification, architecture, data and security decisions.
 2. [Decision records](adr/): choices made along the way and why, such as
-   [building the calendar on the board's drag library](adr/0001-calendar-on-the-boards-drag-library.md).
+   [building the calendar on the board's drag library](adr/0001-calendar-on-the-boards-drag-library.md) and
+   [the optional done checkbox on collapsed cards](adr/0002-done-checkbox-on-collapsed-cards.md).
 3. [How sync and offline work](explanation/sync-and-offline.md): live changes across devices, and read-only offline.
 4. [How backups work](explanation/backups.md): consistent snapshots, retention, and the CronJob trade-off.
 
@@ -56,6 +57,7 @@ below pick out what each kind of reader needs first; every page is listed once u
 | [Keyboard shortcuts](reference/keyboard-shortcuts.md) | Reference | Every shortcut, and moving cards from the keyboard |
 | [How sync and offline work](explanation/sync-and-offline.md) | Explanation | Live sync, conflicts, and why offline is read-only |
 | [ADR-0001: Calendar on the board's drag library](adr/0001-calendar-on-the-boards-drag-library.md) | Decision record | Why the calendar is built in the app rather than on a calendar library |
+| [ADR-0002: Done checkbox on collapsed cards](adr/0002-done-checkbox-on-collapsed-cards.md) | Decision record | Why collapsed cards can show a done checkbox, and why it's off by default |
 | [Design document](DESIGN.md) | Explanation | Why Chrysalis is built the way it is, and what it will and won't do |
 | [Import a board from Trello](how-to/import-from-trello.md) | How-to | Export a board from Trello, import it, and what comes across |
 | [Get reminders on your phone](how-to/get-reminders-on-your-phone.md) | How-to | Turn reminders on, get them as notifications on each device, quiet hours |
