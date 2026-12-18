@@ -29,7 +29,7 @@ const createBoard = `-- name: CreateBoard :one
 
 INSERT INTO boards (id, owner_id, name, position, created_at, updated_at)
 VALUES (?, ?, ?, ?, ?, ?)
-RETURNING id, owner_id, name, icon, background_type, background_value, settings_json, position, archived_at, created_at, updated_at, deleted_at, version
+RETURNING id, owner_id, name, icon, background_type, background_value, settings_json, position, archived_at, created_at, updated_at, deleted_at, version, icon_image
 `
 
 type CreateBoardParams struct {
@@ -67,12 +67,13 @@ func (q *Queries) CreateBoard(ctx context.Context, arg CreateBoardParams) (Board
 		&i.UpdatedAt,
 		&i.DeletedAt,
 		&i.Version,
+		&i.IconImage,
 	)
 	return i, err
 }
 
 const getBoardForUser = `-- name: GetBoardForUser :one
-SELECT boards.id, boards.owner_id, boards.name, boards.icon, boards.background_type, boards.background_value, boards.settings_json, boards.position, boards.archived_at, boards.created_at, boards.updated_at, boards.deleted_at, boards.version, board_members.role
+SELECT boards.id, boards.owner_id, boards.name, boards.icon, boards.background_type, boards.background_value, boards.settings_json, boards.position, boards.archived_at, boards.created_at, boards.updated_at, boards.deleted_at, boards.version, boards.icon_image, board_members.role
 FROM boards
 JOIN board_members ON board_members.board_id = boards.id
 WHERE board_members.user_id = ?
@@ -107,13 +108,14 @@ func (q *Queries) GetBoardForUser(ctx context.Context, arg GetBoardForUserParams
 		&i.Board.UpdatedAt,
 		&i.Board.DeletedAt,
 		&i.Board.Version,
+		&i.Board.IconImage,
 		&i.Role,
 	)
 	return i, err
 }
 
 const getBoardForUserIncludingTrashed = `-- name: GetBoardForUserIncludingTrashed :one
-SELECT boards.id, boards.owner_id, boards.name, boards.icon, boards.background_type, boards.background_value, boards.settings_json, boards.position, boards.archived_at, boards.created_at, boards.updated_at, boards.deleted_at, boards.version, board_members.role
+SELECT boards.id, boards.owner_id, boards.name, boards.icon, boards.background_type, boards.background_value, boards.settings_json, boards.position, boards.archived_at, boards.created_at, boards.updated_at, boards.deleted_at, boards.version, boards.icon_image, board_members.role
 FROM boards
 JOIN board_members ON board_members.board_id = boards.id
 WHERE board_members.user_id = ? AND boards.id = ?
@@ -146,6 +148,7 @@ func (q *Queries) GetBoardForUserIncludingTrashed(ctx context.Context, arg GetBo
 		&i.Board.UpdatedAt,
 		&i.Board.DeletedAt,
 		&i.Board.Version,
+		&i.Board.IconImage,
 		&i.Role,
 	)
 	return i, err
@@ -165,7 +168,7 @@ func (q *Queries) LastBoardPosition(ctx context.Context, ownerID string) (string
 }
 
 const listArchivedBoardsForUser = `-- name: ListArchivedBoardsForUser :many
-SELECT boards.id, boards.owner_id, boards.name, boards.icon, boards.background_type, boards.background_value, boards.settings_json, boards.position, boards.archived_at, boards.created_at, boards.updated_at, boards.deleted_at, boards.version, board_members.role
+SELECT boards.id, boards.owner_id, boards.name, boards.icon, boards.background_type, boards.background_value, boards.settings_json, boards.position, boards.archived_at, boards.created_at, boards.updated_at, boards.deleted_at, boards.version, boards.icon_image, board_members.role
 FROM boards
 JOIN board_members ON board_members.board_id = boards.id
 WHERE board_members.user_id = ?
@@ -202,6 +205,7 @@ func (q *Queries) ListArchivedBoardsForUser(ctx context.Context, userID string) 
 			&i.Board.UpdatedAt,
 			&i.Board.DeletedAt,
 			&i.Board.Version,
+			&i.Board.IconImage,
 			&i.Role,
 		); err != nil {
 			return nil, err
@@ -218,7 +222,7 @@ func (q *Queries) ListArchivedBoardsForUser(ctx context.Context, userID string) 
 }
 
 const listBoardsForUser = `-- name: ListBoardsForUser :many
-SELECT boards.id, boards.owner_id, boards.name, boards.icon, boards.background_type, boards.background_value, boards.settings_json, boards.position, boards.archived_at, boards.created_at, boards.updated_at, boards.deleted_at, boards.version, board_members.role
+SELECT boards.id, boards.owner_id, boards.name, boards.icon, boards.background_type, boards.background_value, boards.settings_json, boards.position, boards.archived_at, boards.created_at, boards.updated_at, boards.deleted_at, boards.version, boards.icon_image, board_members.role
 FROM boards
 JOIN board_members ON board_members.board_id = boards.id
 WHERE board_members.user_id = ?
@@ -255,6 +259,7 @@ func (q *Queries) ListBoardsForUser(ctx context.Context, userID string) ([]ListB
 			&i.Board.UpdatedAt,
 			&i.Board.DeletedAt,
 			&i.Board.Version,
+			&i.Board.IconImage,
 			&i.Role,
 		); err != nil {
 			return nil, err
@@ -271,7 +276,7 @@ func (q *Queries) ListBoardsForUser(ctx context.Context, userID string) ([]ListB
 }
 
 const listTrashedBoardsForOwner = `-- name: ListTrashedBoardsForOwner :many
-SELECT boards.id, boards.owner_id, boards.name, boards.icon, boards.background_type, boards.background_value, boards.settings_json, boards.position, boards.archived_at, boards.created_at, boards.updated_at, boards.deleted_at, boards.version, board_members.role
+SELECT boards.id, boards.owner_id, boards.name, boards.icon, boards.background_type, boards.background_value, boards.settings_json, boards.position, boards.archived_at, boards.created_at, boards.updated_at, boards.deleted_at, boards.version, boards.icon_image, board_members.role
 FROM boards
 JOIN board_members ON board_members.board_id = boards.id
 WHERE board_members.user_id = ? AND board_members.role = 'owner'
@@ -308,6 +313,7 @@ func (q *Queries) ListTrashedBoardsForOwner(ctx context.Context, userID string) 
 			&i.Board.UpdatedAt,
 			&i.Board.DeletedAt,
 			&i.Board.Version,
+			&i.Board.IconImage,
 			&i.Role,
 		); err != nil {
 			return nil, err
@@ -340,7 +346,7 @@ func (q *Queries) PurgeTrashedBoards(ctx context.Context, deletedAt sql.NullStri
 const setBoardDeleted = `-- name: SetBoardDeleted :one
 UPDATE boards SET deleted_at = ?, updated_at = ?, version = version + 1
 WHERE id = ?
-RETURNING id, owner_id, name, icon, background_type, background_value, settings_json, position, archived_at, created_at, updated_at, deleted_at, version
+RETURNING id, owner_id, name, icon, background_type, background_value, settings_json, position, archived_at, created_at, updated_at, deleted_at, version, icon_image
 `
 
 type SetBoardDeletedParams struct {
@@ -366,20 +372,22 @@ func (q *Queries) SetBoardDeleted(ctx context.Context, arg SetBoardDeletedParams
 		&i.UpdatedAt,
 		&i.DeletedAt,
 		&i.Version,
+		&i.IconImage,
 	)
 	return i, err
 }
 
 const updateBoard = `-- name: UpdateBoard :one
-UPDATE boards SET name = ?, icon = ?, position = ?, settings_json = ?, background_type = ?, background_value = ?,
+UPDATE boards SET name = ?, icon = ?, icon_image = ?, position = ?, settings_json = ?, background_type = ?, background_value = ?,
     archived_at = ?, updated_at = ?, version = version + 1
 WHERE id = ?
-RETURNING id, owner_id, name, icon, background_type, background_value, settings_json, position, archived_at, created_at, updated_at, deleted_at, version
+RETURNING id, owner_id, name, icon, background_type, background_value, settings_json, position, archived_at, created_at, updated_at, deleted_at, version, icon_image
 `
 
 type UpdateBoardParams struct {
 	Name            string
 	Icon            string
+	IconImage       string
 	Position        string
 	SettingsJson    string
 	BackgroundType  string
@@ -393,6 +401,7 @@ func (q *Queries) UpdateBoard(ctx context.Context, arg UpdateBoardParams) (Board
 	row := q.db.QueryRowContext(ctx, updateBoard,
 		arg.Name,
 		arg.Icon,
+		arg.IconImage,
 		arg.Position,
 		arg.SettingsJson,
 		arg.BackgroundType,
@@ -416,6 +425,7 @@ func (q *Queries) UpdateBoard(ctx context.Context, arg UpdateBoardParams) (Board
 		&i.UpdatedAt,
 		&i.DeletedAt,
 		&i.Version,
+		&i.IconImage,
 	)
 	return i, err
 }

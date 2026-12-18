@@ -145,7 +145,8 @@ This section matters most. When in doubt, optimize for **calm, predictable and f
 - **Board:**
   - a name;
   - a background (color, gradient or uploaded image);
-  - optional emoji or icon;
+  - optional emoji or icon: one of the emoji presets, any typed emoji, or a small uploaded image (such as a
+    custom or animated chat-style emoji), never both an emoji and an image;
   - columns.
 - **Column** (often called a "list"):
   - fully custom names, colors and order;
@@ -588,7 +589,9 @@ user_prefs(user_id PK, theme, density, reduced_motion, completion_flutter,
            highlight_overdue, reminders_enabled, quiet_hours_start, quiet_hours_end,
            timezone, json_extra)
 
-boards(id, owner_id, name, icon, background_type /* color|gradient|image */,
+boards(id, owner_id, name, icon /* emoji, '' = none */,
+       icon_image /* id of one of the board's own image attachments, '' = none */,
+       background_type /* color|gradient|image */,
        background_value, settings_json /* default card state, collapsed-card toggles,
        card count on collapsed columns, done-column ids, accent override */,
        position, archived_at, ...)
@@ -668,7 +671,10 @@ schema_migrations(...)
 - **Images:**
   - EXIF stripped (privacy: GPS);
   - thumbnails generated;
-  - backgrounds scaled to a max of 2560 px.
+  - backgrounds scaled to a max of 2560 px;
+  - board icons at most 1 MB and scaled to a max of 256 px, except GIFs, which keep their animation (the
+    thumbnail is the first frame, shown when motion is reduced);
+  - a replaced or cleared background or icon image goes to the trash and is purged like any attachment.
 - Files are served only through authenticated endpoints that check membership. Never public URLs.
 - Inline images in descriptions reference `attachment:<id>`. The client resolves these to authenticated URLs.
 

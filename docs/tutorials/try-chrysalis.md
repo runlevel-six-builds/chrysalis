@@ -64,7 +64,8 @@ of each board for you, on every device you use.
 ## Make it yours
 
 1. Open **Board** (`…` at the top right of the board) and choose **Board settings**.
-2. Under **Background**, pick the **Meadow** gradient, and under **Icon**, pick the butterfly.
+2. Under **Background**, pick the **Meadow** gradient, and under **Icon**, pick the butterfly. (**Use an image**
+   would let you upload a small picture of your own instead.)
 3. Select the gear at the top of the page to open **Settings**, and try the **Butterfly Garden** theme in light and
    dark.
 4. Select **Back to Garden** to return to your board.

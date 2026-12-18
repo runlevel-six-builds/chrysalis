@@ -8,6 +8,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, ApiError, attachmentUrl, LABEL_COLORS, type Board, type CustomField, type Reminder, type BoardSettings, type Card, type Label, type LabelColor } from "../api";
 import { BACKGROUND_COLORS, GRADIENTS } from "./backgrounds";
+import { boardIconUrl, useReducedMotion } from "./BoardIcon";
 import { FieldsSettings } from "./Fields";
 import { attachmentsKey } from "./Attachments";
 import { Dialog, Icon } from "../ui";
@@ -283,6 +284,7 @@ export function ArchivedDialog({ boardId, onClose }: { boardId: string; onClose:
 export function BoardSettingsDialog({
   boardId,
   icon,
+  iconImage,
   role,
   name,
   settings,
@@ -297,6 +299,7 @@ export function BoardSettingsDialog({
 }: {
   boardId: string;
   icon: string;
+  iconImage: string;
   role: Board["role"];
   name: string;
   settings: BoardSettings;
@@ -438,7 +441,7 @@ export function BoardSettingsDialog({
         )}
       </fieldset>
 
-      <IconPicker icon={icon} actions={actions} />
+      <IconPicker boardId={boardId} icon={icon} iconImage={iconImage} actions={actions} />
 
       <BackgroundPicker boardId={boardId} background={background} actions={actions} />
 
@@ -634,25 +637,49 @@ function BackgroundPicker({ boardId, background, actions }: { boardId: string; b
 const ICONS = ["🦋", "🌱", "🌻", "🌿", "🏡", "🍳", "🧺", "📚", "🎨", "💼", "🛠️", "✨"];
 
 /** The board's optional icon (§3.1), shown on the board list and header. */
-function IconPicker({ icon, actions }: { icon: string; actions: Actions }) {
+function IconPicker({ boardId, icon, iconImage, actions }: { boardId: string; icon: string; iconImage: string; actions: Actions }) {
+  const { notify } = useUndo();
+  const file = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
   const [value, setValue] = useState(icon);
+  const still = useReducedMotion();
   useEffect(() => setValue(icon), [icon]);
+  // An emoji and an image never stand together: choosing one clears the other.
   const set = (next: string) => {
     setValue(next);
-    void actions.updateBoard({ icon: next }, next ? "Changed the board's icon" : "Removed the board's icon");
+    void actions.updateBoard({ icon: next, iconImage: "" }, next ? "Changed the board's icon" : "Removed the board's icon");
+  };
+  const upload = async (f: File | undefined) => {
+    if (!f) return;
+    setUploading(true);
+    try {
+      const a = await api.uploadBoardIcon(boardId, f);
+      setValue("");
+      await actions.updateBoard({ icon: "", iconImage: a.id }, "Changed the board's icon");
+    } catch (err) {
+      notify(err instanceof ApiError ? err.message : "That image didn't upload. Check your connection and try again.");
+    } finally {
+      setUploading(false);
+      if (file.current) file.current.value = "";
+    }
   };
   return (
     <fieldset className="settings-group">
       <legend>Icon</legend>
       <div className="icon-choices" role="radiogroup" aria-label="Board icon">
-        <button type="button" role="radio" aria-checked={!value} className="icon-choice is-none" onClick={() => set("")}>
+        <button type="button" role="radio" aria-checked={!value && !iconImage} className="icon-choice is-none" onClick={() => set("")}>
           None
         </button>
         {ICONS.map((e) => (
-          <button key={e} type="button" role="radio" aria-checked={value === e} className="icon-choice" onClick={() => set(e)}>
+          <button key={e} type="button" role="radio" aria-checked={!iconImage && value === e} className="icon-choice" onClick={() => set(e)}>
             {e}
           </button>
         ))}
+        {iconImage && (
+          <button type="button" role="radio" aria-checked="true" aria-label="Your image" className="icon-choice is-image">
+            <img className="board-icon-img" src={boardIconUrl(iconImage, still)} alt="" />
+          </button>
+        )}
       </div>
       <form
         className="row bg-more"
@@ -669,6 +696,12 @@ function IconPicker({ icon, actions }: { icon: string; actions: Actions }) {
           Use it
         </button>
       </form>
+      <div className="row bg-more">
+        <input ref={file} type="file" accept="image/*" hidden aria-label="Icon image" onChange={(e) => void upload(e.target.files?.[0])} />
+        <button type="button" className="text-button" disabled={uploading} onClick={() => file.current?.click()}>
+          <Icon.Image /> {uploading ? "Uploading…" : iconImage ? "Use a different image" : "Use an image"}
+        </button>
+      </div>
     </fieldset>
   );
 }

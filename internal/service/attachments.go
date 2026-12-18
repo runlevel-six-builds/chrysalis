@@ -135,9 +135,16 @@ func (a *Attachments) UploadBackground(ctx context.Context, userID, boardID, fil
 	if _, err := role(ctx, a.b.st.Queries, userID, boardID, true); err != nil {
 		return Attachment{}, err
 	}
-	img, err := media.Clean(data, 2560)
+	return a.storeBoardImage(ctx, userID, boardID, filename, data, 2560,
+		"A background has to be a photo or image (JPEG, PNG, GIF or WebP).")
+}
+
+// storeBoardImage cleans an image (scaled to maxEdge) and stores it, with its
+// thumbnail, as an image attachment of the board itself rather than a card.
+func (a *Attachments) storeBoardImage(ctx context.Context, userID, boardID, filename string, data []byte, maxEdge int, notImage string) (Attachment, error) {
+	img, err := media.Clean(data, maxEdge)
 	if errors.Is(err, media.ErrNotImage) {
-		return Attachment{}, &ValidationError{"A background has to be a photo or image (JPEG, PNG, GIF or WebP)."}
+		return Attachment{}, &ValidationError{notImage}
 	}
 	if err != nil {
 		return Attachment{}, &ValidationError{"That image is too large to use."}
@@ -162,6 +169,24 @@ func (a *Attachments) UploadBackground(ctx context.Context, userID, boardID, fil
 		return Attachment{}, err
 	}
 	return attachmentFromRow(created), nil
+}
+
+// MaxIconBytes bounds an uploaded board icon. GIFs aren't scaled (so their
+// animation survives), so the size is checked before cleaning.
+const MaxIconBytes = 1 << 20
+
+// UploadIcon stores an image for a board's icon, cleaned like any upload
+// and scaled to at most 256 px on its longest edge. Animated GIFs are kept
+// as they are, within MaxIconBytes. Anything that isn't an image is refused.
+func (a *Attachments) UploadIcon(ctx context.Context, userID, boardID, filename string, data []byte) (Attachment, error) {
+	if _, err := role(ctx, a.b.st.Queries, userID, boardID, true); err != nil {
+		return Attachment{}, err
+	}
+	if len(data) > MaxIconBytes {
+		return Attachment{}, &ValidationError{"A board icon can be at most 1 MB."}
+	}
+	return a.storeBoardImage(ctx, userID, boardID, filename, data, 256,
+		"A board icon has to be an image (PNG, JPEG, GIF or WebP).")
 }
 
 // CleanLinkURL checks that rawURL is a full http or https web address of a

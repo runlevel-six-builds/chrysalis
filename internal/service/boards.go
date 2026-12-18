@@ -49,6 +49,7 @@ type Board struct {
 	ID         string        `json:"id"`
 	Name       string        `json:"name"`
 	Icon       string        `json:"icon"`
+	IconImage  string        `json:"iconImage"` // an image attachment's id; "" = none
 	Background Background    `json:"background"`
 	Settings   BoardSettings `json:"settings"`
 	Position   string        `json:"position"`
@@ -67,7 +68,7 @@ type Background struct {
 
 func boardFromRow(b db.Board, role string) Board {
 	return Board{
-		ID: b.ID, Name: b.Name, Icon: b.Icon,
+		ID: b.ID, Name: b.Name, Icon: b.Icon, IconImage: b.IconImage,
 		Background: Background{Type: b.BackgroundType, Value: b.BackgroundValue},
 		Settings:   parseSettings(b.SettingsJson),
 		Position:   b.Position, Role: Role(role), Version: b.Version,

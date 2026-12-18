@@ -19,6 +19,7 @@ func (s *server) registerAttachments(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/cards/{id}/attachments", s.uploadAttachment)
 	mux.HandleFunc("POST /api/v1/cards/{id}/links", s.addLink)
 	mux.HandleFunc("POST /api/v1/boards/{id}/background", s.uploadBackground)
+	mux.HandleFunc("POST /api/v1/boards/{id}/icon", s.uploadIcon)
 	mux.HandleFunc("GET /api/v1/attachments/{id}", s.downloadAttachment)
 	mux.HandleFunc("DELETE /api/v1/attachments/{id}", s.trashAttachment(true))
 	mux.HandleFunc("POST /api/v1/attachments/{id}/restore", s.trashAttachment(false))
@@ -44,6 +45,13 @@ func (s *server) uploadAttachment(w http.ResponseWriter, r *http.Request) {
 func (s *server) uploadBackground(w http.ResponseWriter, r *http.Request) {
 	s.receiveFile(w, r, func(name string, data []byte) (any, error) {
 		return s.attachments.UploadBackground(r.Context(), userID(r), r.PathValue("id"), name, data)
+	})
+}
+
+// uploadIcon takes a small image for the board's icon.
+func (s *server) uploadIcon(w http.ResponseWriter, r *http.Request) {
+	s.receiveFile(w, r, func(name string, data []byte) (any, error) {
+		return s.attachments.UploadIcon(r.Context(), userID(r), r.PathValue("id"), name, data)
 	})
 }
 

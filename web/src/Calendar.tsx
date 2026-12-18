@@ -183,6 +183,7 @@ export function CalendarPage() {
                 <option value="">All boards</option>
                 {boards.data?.map((b) => (
                   <option key={b.id} value={b.id}>
+                    {/* An option holds only text, so an image icon is left out here. */}
                     {b.icon ? `${b.icon} ` : ""}
                     {b.name}
                   </option>
